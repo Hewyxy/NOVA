@@ -10,12 +10,17 @@ using System.Threading.Tasks;
 using NOVA.Desktop.Commands;
 using System.Windows.Input;
 
+using NOVA.Desktop.Services;
+using System.Net.Http;
+
 namespace NOVA.Desktop.ViewModels
 {
     public class MainViewModel : INotifyPropertyChanged
     {
         public ICommand InitializeCommand { get; }
         private string _status = "Status: Idle";
+        private readonly NovaApiClient _apiClient = new();
+        public ICommand CheckBackendCommand { get; }
 
         public string Status
         {
@@ -29,6 +34,7 @@ namespace NOVA.Desktop.ViewModels
         public MainViewModel()
         {
             InitializeCommand = new AsyncRelayCommand(InitializeAsync);
+            CheckBackendCommand = new AsyncRelayCommand(CheckBackendAsync);
         }
 
         public async Task InitializeAsync()
@@ -49,7 +55,20 @@ namespace NOVA.Desktop.ViewModels
                 this,
                 new PropertyChangedEventArgs(propertyName));
         }
+        private async Task CheckBackendAsync()
+        {
+            Status = "Status: Connecting to backend...";
 
+            try
+            {
+                string result = await _apiClient.CheckHealthAsync();
+                Status = $"Backend: {result}";
+            }
+            catch (HttpRequestException)
+            {
+                Status = "Error: Cannot connect to backend! :(";
+            }
+        }
         private bool _isInitializing;
         public bool CanInitialize()
         {
