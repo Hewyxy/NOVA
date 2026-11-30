@@ -21,6 +21,27 @@ namespace NOVA.Desktop.ViewModels
         private string _status = "Status: Idle";
         private readonly NovaApiClient _apiClient = new();
         public ICommand CheckBackendCommand { get; }
+        public ICommand SendMessageCommand { get; }
+        private string _message = string.Empty;
+        public string Message
+        {
+            get => _message;
+            set
+            {
+                _message = value;
+                OnPropertyChanged();
+            }
+        }
+        private string _response = string.Empty;
+        public string Response
+        {
+            get => _response;
+            set
+            {
+                _response = value;
+                OnPropertyChanged();
+            }
+        }
 
         public string Status
         {
@@ -35,6 +56,7 @@ namespace NOVA.Desktop.ViewModels
         {
             InitializeCommand = new AsyncRelayCommand(InitializeAsync);
             CheckBackendCommand = new AsyncRelayCommand(CheckBackendAsync);
+            SendMessageCommand = new AsyncRelayCommand(SendMessageAsync);
         }
 
         public async Task InitializeAsync()
@@ -67,6 +89,24 @@ namespace NOVA.Desktop.ViewModels
             catch (HttpRequestException)
             {
                 Status = "Error: Cannot connect to backend! :(";
+            }
+        }
+        private async Task SendMessageAsync()
+        {
+            if (string.IsNullOrWhiteSpace(Message))
+                return;
+
+            Status = "Status: Sending message...";
+
+            try
+            {
+                Response = await _apiClient.SendMessageAsync(Message);
+                Status = "Status: Message received!";
+            }
+            catch (HttpRequestException)
+            {
+                Response = "Cannot connect to NOVA backend.";
+                Status = "Status: Connection error!";
             }
         }
         private bool _isInitializing;
